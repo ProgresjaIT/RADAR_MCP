@@ -165,14 +165,15 @@ i klucza `CRM_INTEGRATION_API_KEY`. Wywołuje bezpośrednio endpoint LeadProgres
   "sender_email": "contact@example.com",
   "subject": "Zapytanie o współpracę",
   "body": "Treść wiadomości do zapisania w CRM",
-  "confirmed": true,
   "source_id": "facebook:manual:example-001"
 }
 ```
 
 To przykładowe dane. `mailbox_user_id` to ID użytkownika/skrzynki LeadProgress,
-a nie klienta Radaru. Agent ma pokazać skrzynkę, nadawcę, temat i pełną treść
-oraz uzyskać zgodę przed ustawieniem `confirmed=true`.
+a nie klienta Radaru. Agent może dodawać konwersacje w ramach zleconego zadania
+bez osobnego potwierdzenia każdej wiadomości. Parametr `confirmed` został usunięty.
+Po aktualizacji zrestartuj MCP i odśwież listę narzędzi w kliencie.
+Klient MCP może niezależnie wymagać zgody na zapis; takie potwierdzenia konfiguruje się w kliencie.
 
 Narzędzie zapisuje konwersację przychodzącą do CRM; nie wysyła odpowiedzi przez
 SMTP. Zwraca m.in. `conversation_id`, `thread_id`, `created` i `source_id`.

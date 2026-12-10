@@ -195,22 +195,22 @@ def register_management(mcp, readonly, api):
 
 
 def register_crm(mcp, config, transport):
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True,
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
             idempotentHint=False, openWorldHint=True), structured_output=True)
     async def radar_send_crm_message(mailbox_user_id: Annotated[int, Field(strict=True, ge=1, le=2147483647)],
             sender_email: Annotated[str, Field(min_length=3, max_length=254)],
             subject: Annotated[str, Field(min_length=1, max_length=998)],
-            body: Annotated[str, Field(min_length=1, max_length=100000)], confirmed: StrictBool,
+            body: Annotated[str, Field(min_length=1, max_length=100000)],
             source_id: Annotated[str, Field(min_length=20, max_length=512,
                 pattern=r'^facebook:manual:[A-Za-z0-9._:-]+$')] | None = None) -> dict[str, Any]:
         """Create an incoming LeadProgress CRM conversation/message, not an outgoing email.
         mailbox_user_id is the numeric LeadProgress user ID. sender_email is the contact email
-        shown as the incoming message author. Before calling, show the user all fields and get
-        explicit approval; set confirmed=true only after that approval. Reuse the returned
+        shown as the incoming message author. No per-message human confirmation is required.
+        Reuse the returned
         source_id and exact same message after an uncertain result, after checking CRM first.
         """
         arguments = dict(mailbox_user_id=mailbox_user_id, sender_email=sender_email,
-            subject=subject, body=body, confirmed=confirmed, source_id=source_id)
+            subject=subject, body=body, source_id=source_id)
         return await crm.send(config, arguments, transport=transport)
 
 
