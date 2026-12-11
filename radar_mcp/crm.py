@@ -83,14 +83,17 @@ async def send(config, arguments, *, transport=None):
         return failure(errors.get(status, 'remote_error'), 'uncertain' if status >= 500 else 'failed', status)
     if status not in (200, 201) or response.headers.get('content-type', '').split(';')[0].strip().lower() != 'application/json':
         return failure('unexpected_response', 'uncertain', status)
+    receipt_ids = ('phone_lead_id',) if message.phone_only else ('conversation_id', 'thread_id')
     try:
         receipt = response.json()
         if (not isinstance(receipt, dict)
                 or any(type(receipt.get(k)) is not int or not 0 < receipt[k] <= 9223372036854775807
-                       for k in ('conversation_id', 'thread_id'))
+                       for k in receipt_ids)
                 or receipt.get('created') is not (status == 201)):
             raise ValueError()
     except (ValueError, TypeError):
         return failure('invalid_receipt', 'uncertain', status)
-    return {**base, 'ok': True, **{k: receipt[k] for k in ('conversation_id', 'thread_id', 'created')},
-            'result_basis': 'LeadProgress accepted the conversation; no reply email was sent.'}
+    return {**base, 'ok': True, **{k: receipt[k] for k in (*receipt_ids, 'created')},
+            'result_basis': ('LeadProgress saved a ZADZWOŃ phone lead; no reply email was sent.'
+                             if message.phone_only else
+                             'LeadProgress accepted the conversation; no reply email was sent.')}

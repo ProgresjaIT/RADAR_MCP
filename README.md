@@ -195,7 +195,10 @@ Po aktualizacji zrestartuj MCP i odśwież listę narzędzi w kliencie.
 Klient MCP może niezależnie wymagać zgody na zapis; takie potwierdzenia konfiguruje się w kliencie.
 
 Narzędzie zapisuje konwersację przychodzącą do CRM; nie wysyła odpowiedzi przez
-SMTP. Zwraca m.in. `conversation_id`, `thread_id`, `created` i `source_id`.
+SMTP. W trybie e-mail zwraca `conversation_id` i `thread_id`; w trybie
+ZADZWOŃ zwraca `phone_lead_id`. Oba tryby zwracają `created` i `source_id`.
+HTTP 201 oznacza nowy zapis (`created=true`), a HTTP 200 istniejący wpis
+(`created=false`). ZADZWOŃ zapisuje kontakt telefoniczny, bez tworzenia wątku e-mail.
 Po niepewnym wyniku, np. timeoutcie, sprawdź stan w CRM przed ponowieniem
 i zachowaj tę samą treść oraz `source_id`. Serwer nie ponawia zapisów automatycznie.
 

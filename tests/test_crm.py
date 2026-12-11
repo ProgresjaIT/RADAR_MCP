@@ -18,7 +18,9 @@ class CRMTests(unittest.IsolatedAsyncioTestCase):
     def app(self, handler=None):
         def accepted(request):
             self.requests.append(request)
-            return httpx.Response(201, json=dict(conversation_id=1, thread_id=2, created=True))
+            phone_only = parse_qs(request.content.decode()).get('phone_only') == ['1']
+            return httpx.Response(201, json=(dict(phone_lead_id=12, created=True) if phone_only
+                                            else dict(conversation_id=1, thread_id=2, created=True)))
         return create_app(self.config, crm_transport=httpx.MockTransport(handler or accepted))
 
     async def test_send_without_confirmation(self):
@@ -48,6 +50,9 @@ class CRMTests(unittest.IsolatedAsyncioTestCase):
             **self.arguments, 'mailbox_user_id': 311, 'sender_email': '',
             'phone': '+48 123 456 789', 'phone_only': True})
         self.assertTrue(result['ok'])
+        self.assertEqual(result['phone_lead_id'], 12)
+        self.assertNotIn('conversation_id', result)
+        self.assertIn('ZADZWOŃ', result['result_basis'])
         request = self.requests[0]
         self.assertEqual(request.headers['content-type'], 'application/x-www-form-urlencoded')
         payload = parse_qs(request.content.decode(), keep_blank_values=True)
@@ -55,6 +60,36 @@ class CRMTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(payload['email_address'], [''])
         self.assertEqual(payload['phone'], ['+48 123 456 789'])
         self.assertEqual(payload['phone_only'], ['1'])
+
+    async def test_phone_retry_receipt(self):
+        def existing(request):
+            self.requests.append(request)
+            return httpx.Response(200, json=dict(phone_lead_id=12, created=False))
+        _, result = await self.app(existing).call_tool('radar_send_crm_message', {
+            **self.arguments, 'sender_email': '', 'phone': '+48 123 456 789',
+            'phone_only': True, 'source_id': 'facebook:manual:phone-retry'})
+        self.assertTrue(result['ok'])
+        self.assertFalse(result['created'])
+        self.assertEqual(result['phone_lead_id'], 12)
+        self.assertEqual(len(self.requests), 1)
+
+    async def test_invalid_or_wrong_mode_receipt_is_uncertain(self):
+        for phone_only, receipt in (
+            (True, dict(conversation_id=1, thread_id=2, created=True)),
+            (False, dict(phone_lead_id=12, created=True)),
+            (True, dict(phone_lead_id=True, created=True)),
+            (True, dict(phone_lead_id=0, created=True)),
+            (True, dict(phone_lead_id=12, created=False)),
+        ):
+            with self.subTest(phone_only=phone_only, receipt=receipt):
+                def invalid(request):
+                    return httpx.Response(201, json=receipt)
+                _, result = await self.app(invalid).call_tool('radar_send_crm_message', {
+                    **self.arguments, 'sender_email': '' if phone_only else 'contact@example.com',
+                    'phone': '+48 123 456 789', 'phone_only': phone_only})
+                self.assertFalse(result['ok'])
+                self.assertEqual(result['error_code'], 'invalid_receipt')
+                self.assertTrue(result['check_before_retry'])
 
     async def test_invalid_contact_does_not_send(self):
         for fields in (
