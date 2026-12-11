@@ -25,6 +25,9 @@ class CRMTests(unittest.IsolatedAsyncioTestCase):
         app = self.app()
         tool = next(t for t in await app.list_tools() if t.name == 'radar_send_crm_message')
         self.assertNotIn('confirmed', tool.inputSchema['properties'])
+        self.assertEqual(tool.inputSchema['properties']['phone_only']['type'], 'boolean')
+        self.assertFalse(tool.inputSchema['properties']['phone_only']['default'])
+        self.assertNotIn('phone_only', tool.inputSchema['required'])
         self.assertFalse(tool.annotations.readOnlyHint)
         self.assertFalse(tool.annotations.destructiveHint)
         _, result = await app.call_tool(tool.name, self.arguments)
@@ -34,6 +37,24 @@ class CRMTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(payload['user_id'], ['42'])
         self.assertEqual(payload['email_body'], ['Message'])
         self.assertEqual(payload['source_id'], [result['source_id']])
+        self.assertEqual(payload['phone_only'], ['0'])
+
+    async def test_phone_only_modes(self):
+        for value, expected in ((True, '1'), (False, '0')):
+            with self.subTest(phone_only=value):
+                _, result = await self.app().call_tool('radar_send_crm_message',
+                                                       {**self.arguments, 'phone_only': value})
+                self.assertTrue(result['ok'])
+                payload = parse_qs(self.requests[-1].content.decode())
+                self.assertEqual(payload['phone_only'], [expected])
+
+    async def test_phone_only_requires_boolean(self):
+        for value in ('true', 'false', 1, 0, None):
+            with self.subTest(phone_only=value):
+                with self.assertRaises(Exception):
+                    await self.app().call_tool('radar_send_crm_message',
+                                               {**self.arguments, 'phone_only': value})
+        self.assertEqual(self.requests, [])
 
     async def test_invalid_email_does_not_send(self):
         with self.assertRaisesRegex(Exception, 'Invalid CRM message fields'):

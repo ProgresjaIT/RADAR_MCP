@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError, field_validator
 
 
 NAME = 'radar_send_crm_message'
@@ -24,6 +24,7 @@ class Message(BaseModel):
     sender_email: Annotated[str, Field(min_length=3, max_length=254)]
     subject: Annotated[str, Field(min_length=1, max_length=998)]
     body: Annotated[str, Field(min_length=1, max_length=100000)]
+    phone_only: StrictBool = False
     source_id: Annotated[str, Field(min_length=20, max_length=512,
         pattern=r'^facebook:manual:[A-Za-z0-9._:-]+$')] | None = None
 
@@ -59,7 +60,7 @@ async def send(config, arguments, *, transport=None):
         return failure('configuration')
     payload = {'user_id': str(message.mailbox_user_id), 'email_address': message.sender_email,
                'email_subject': message.subject, 'email_body': message.body,
-               'source_id': source_id, 'phone_only': '0'}
+               'source_id': source_id, 'phone_only': '1' if message.phone_only else '0'}
     if len(urlencode(payload).encode('ascii')) > 256 * 1024:
         return failure('too_large')
     try:

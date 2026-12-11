@@ -165,9 +165,13 @@ i klucza `CRM_INTEGRATION_API_KEY`. Wywołuje bezpośrednio endpoint LeadProgres
   "sender_email": "contact@example.com",
   "subject": "Zapytanie o współpracę",
   "body": "Treść wiadomości do zapisania w CRM",
+  "phone_only": false,
   "source_id": "facebook:manual:example-001"
 }
 ```
+
+Ustaw `"phone_only": true`, aby wybrać tryb **ZADZWOŃ** (API otrzyma `phone_only=1`).
+Pominięcie parametru lub `false` zachowuje dotychczasowe `phone_only=0`.
 
 To przykładowe dane. `mailbox_user_id` to ID użytkownika/skrzynki LeadProgress,
 a nie klienta Radaru. Agent może dodawać konwersacje w ramach zleconego zadania
