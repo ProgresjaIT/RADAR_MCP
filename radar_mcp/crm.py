@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError, field_validator, model_validator
 
 
 NAME = 'radar_send_crm_message'
@@ -21,23 +21,28 @@ EMAIL = re.compile(
 class Message(BaseModel):
     model_config = ConfigDict(extra='forbid')
     mailbox_user_id: Annotated[int, Field(strict=True, ge=1, le=2147483647)]
-    sender_email: Annotated[str, Field(min_length=3, max_length=254)]
+    sender_email: Annotated[str, Field(max_length=254)]
     subject: Annotated[str, Field(min_length=1, max_length=998)]
     body: Annotated[str, Field(min_length=1, max_length=100000)]
     phone_only: StrictBool = False
+    phone: Annotated[str, Field(max_length=254)] = ''
     source_id: Annotated[str, Field(min_length=20, max_length=512,
         pattern=r'^facebook:manual:[A-Za-z0-9._:-]+$')] | None = None
 
-    @field_validator('sender_email')
-    @classmethod
-    def email(cls, value):
-        if len(value.split('@')[0]) > 64 or not EMAIL.fullmatch(value):
+    @model_validator(mode='after')
+    def contact(self):
+        if self.phone_only:
+            if self.sender_email or not self.phone.strip():
+                raise ValueError('Phone-only messages require phone and empty sender_email')
+        elif len(self.sender_email.split('@')[0]) > 64 or not EMAIL.fullmatch(self.sender_email):
             raise ValueError('Invalid sender email')
-        return value
+        return self
 
-    @field_validator('subject', 'body', 'source_id')
+    @field_validator('subject', 'body', 'source_id', 'phone')
     @classmethod
     def text(cls, value, info):
+        if info.field_name == 'phone' and value == '':
+            return value
         if value is not None and (not value.strip() or '\x00' in value
                 or (info.field_name != 'body' and any(c in value for c in '\r\n'))):
             raise ValueError('Invalid message text')
@@ -61,6 +66,8 @@ async def send(config, arguments, *, transport=None):
     payload = {'user_id': str(message.mailbox_user_id), 'email_address': message.sender_email,
                'email_subject': message.subject, 'email_body': message.body,
                'source_id': source_id, 'phone_only': '1' if message.phone_only else '0'}
+    if message.phone:
+        payload['phone'] = message.phone
     if len(urlencode(payload).encode('ascii')) > 256 * 1024:
         return failure('too_large')
     try:

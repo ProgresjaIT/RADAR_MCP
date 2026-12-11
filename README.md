@@ -170,7 +170,22 @@ i klucza `CRM_INTEGRATION_API_KEY`. Wywołuje bezpośrednio endpoint LeadProgres
 }
 ```
 
-Ustaw `"phone_only": true`, aby wybrać tryb **ZADZWOŃ** (API otrzyma `phone_only=1`).
+Dla trybu **ZADZWOŃ** podaj `"phone_only": true`, `"sender_email": ""` oraz numer
+w osobnym polu `phone`. Przykład (dane fikcyjne):
+
+```json
+{
+  "mailbox_user_id": 311,
+  "sender_email": "",
+  "phone": "+48 123 456 789",
+  "phone_only": true,
+  "subject": "Kontakt telefoniczny",
+  "body": "Lead do kontaktu telefonicznego"
+}
+```
+
+POST jest formularzem `application/x-www-form-urlencoded` z pustym
+`email_address`, numerem w `phone` i `phone_only=1`.
 Pominięcie parametru lub `false` zachowuje dotychczasowe `phone_only=0`.
 
 To przykładowe dane. `mailbox_user_id` to ID użytkownika/skrzynki LeadProgress,

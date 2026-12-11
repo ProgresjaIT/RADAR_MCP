@@ -39,14 +39,46 @@ class CRMTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(payload['source_id'], [result['source_id']])
         self.assertEqual(payload['phone_only'], ['0'])
 
-    async def test_phone_only_modes(self):
-        for value, expected in ((True, '1'), (False, '0')):
-            with self.subTest(phone_only=value):
-                _, result = await self.app().call_tool('radar_send_crm_message',
-                                                       {**self.arguments, 'phone_only': value})
-                self.assertTrue(result['ok'])
-                payload = parse_qs(self.requests[-1].content.decode())
-                self.assertEqual(payload['phone_only'], [expected])
+    async def test_phone_only_form(self):
+        app = self.app()
+        tool = next(t for t in await app.list_tools() if t.name == 'radar_send_crm_message')
+        self.assertEqual(tool.inputSchema['properties']['phone']['type'], 'string')
+        self.assertNotIn('minLength', tool.inputSchema['properties']['sender_email'])
+        _, result = await app.call_tool(tool.name, {
+            **self.arguments, 'mailbox_user_id': 311, 'sender_email': '',
+            'phone': '+48 123 456 789', 'phone_only': True})
+        self.assertTrue(result['ok'])
+        request = self.requests[0]
+        self.assertEqual(request.headers['content-type'], 'application/x-www-form-urlencoded')
+        payload = parse_qs(request.content.decode(), keep_blank_values=True)
+        self.assertEqual(payload['user_id'], ['311'])
+        self.assertEqual(payload['email_address'], [''])
+        self.assertEqual(payload['phone'], ['+48 123 456 789'])
+        self.assertEqual(payload['phone_only'], ['1'])
+
+    async def test_invalid_contact_does_not_send(self):
+        for fields in (
+            {'sender_email': ''},
+            {'phone_only': True, 'sender_email': ''},
+            {'phone_only': True, 'sender_email': '', 'phone': '   '},
+            {'phone_only': True, 'phone': '+48 123 456 789'},
+            {'phone_only': True, 'sender_email': '', 'phone': '123\n456'},
+            {'phone_only': True, 'sender_email': '', 'phone': '123\x00456'},
+        ):
+            with self.subTest(fields=fields):
+                with self.assertRaisesRegex(Exception, 'Invalid CRM message fields'):
+                    await self.app().call_tool('radar_send_crm_message',
+                                               {**self.arguments, **fields})
+        self.assertEqual(self.requests, [])
+
+    async def test_email_mode_with_phone(self):
+        _, result = await self.app().call_tool('radar_send_crm_message', {
+            **self.arguments, 'phone_only': False, 'phone': '+48 123 456 789'})
+        self.assertTrue(result['ok'])
+        payload = parse_qs(self.requests[0].content.decode())
+        self.assertEqual(payload['email_address'], ['contact@example.com'])
+        self.assertEqual(payload['phone_only'], ['0'])
+        self.assertEqual(payload['phone'], ['+48 123 456 789'])
 
     async def test_phone_only_requires_boolean(self):
         for value in ('true', 'false', 1, 0, None):

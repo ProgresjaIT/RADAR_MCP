@@ -198,21 +198,23 @@ def register_crm(mcp, config, transport):
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
             idempotentHint=False, openWorldHint=True), structured_output=True)
     async def radar_send_crm_message(mailbox_user_id: Annotated[int, Field(strict=True, ge=1, le=2147483647)],
-            sender_email: Annotated[str, Field(min_length=3, max_length=254)],
+            sender_email: Annotated[str, Field(max_length=254)],
             subject: Annotated[str, Field(min_length=1, max_length=998)],
             body: Annotated[str, Field(min_length=1, max_length=100000)],
             source_id: Annotated[str, Field(min_length=20, max_length=512,
                 pattern=r'^facebook:manual:[A-Za-z0-9._:-]+$')] | None = None,
-            phone_only: StrictBool = False) -> dict[str, Any]:
+            phone_only: StrictBool = False,
+            phone: Annotated[str, Field(max_length=254)] = '') -> dict[str, Any]:
         """Create an incoming LeadProgress CRM conversation/message, not an outgoing email.
         mailbox_user_id is the numeric LeadProgress user ID. sender_email is the contact email
         shown as the incoming message author. No per-message human confirmation is required.
-        Set phone_only=true for ZADZWOŃ mode (API phone_only=1); defaults to false (API phone_only=0).
+        For ZADZWOŃ set phone_only=true, sender_email="", and phone to the contact number.
+        Sends form fields email_address="", phone, phone_only=1. Default email mode uses phone_only=0.
         Reuse the returned
         source_id and exact same message after an uncertain result, after checking CRM first.
         """
         arguments = dict(mailbox_user_id=mailbox_user_id, sender_email=sender_email,
-            subject=subject, body=body, source_id=source_id, phone_only=phone_only)
+            subject=subject, body=body, source_id=source_id, phone_only=phone_only, phone=phone)
         return await crm.send(config, arguments, transport=transport)
 
 
