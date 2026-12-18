@@ -27,7 +27,13 @@ Na Windows użyj `venv\Scripts\python.exe` zamiast `venv/bin/python`.
 
 ## Konfiguracja loadera
 
-Loader odczytuje pola z `.env.example`. Uruchamia komendę `python app.py`
+Loader odczytuje pola z `.env.example`. Podczas instalacji lub konfiguracji
+serwera MCP uwzględnij `PCUSE_ADMIN_PASSWORD` w zmiennych środowiskowych,
+jeśli chcesz używać narzędzia `radar_pcuse`. Wpisz sekret bezpośrednio
+w konfiguracji środowiska usługi; nie przekazuj go jako argumentu narzędzia.
+Sama obecność zmiennej w `.env.example` nie ustawia jej w usłudze.
+
+Loader uruchamia komendę `python app.py`
 i komunikuje się z procesem przez **stdio** (stdin/stdout). Jeśli loader
 udostępnia MCP pod URL-em, ten adres i uwierzytelnianie połączenia ustawia loader.
 RADAR MCP nie uruchamia własnego serwera HTTP i nie otwiera portu.
@@ -37,7 +43,7 @@ RADAR MCP nie uruchamia własnego serwera HTTP i nie otwiera portu.
 | `RADAR_API_URL` | Tak; ma wartość domyślną | Adres backendu Radaru, np. `https://facebook.leadprogressai.app`, bez ścieżki |
 | `RADAR_API_TOKEN` | Tak | Token HTTP API backendu FBAI, minimum 32 znaki ASCII bez spacji |
 | `RADAR_MCP_ALLOW_WRITES` | Nie; domyślnie `0` | `1` udostępnia administrację i opcjonalne dodawanie konwersacji |
-| `PCUSE_ADMIN_PASSWORD` | Dla `radar_pcuse` | Hasło administratora PCUSE; ustaw w środowisku procesu MCP, nie jako parametr narzędzia |
+| `PCUSE_ADMIN_PASSWORD` | Wymagana dla `radar_pcuse` | Hasło administratora PCUSE; ustaw w środowisku procesu MCP, nie jako parametr narzędzia |
 | `CRM_BASE_URL` | Nie | Domyślnie `https://leadprogressai.app` |
 | `CRM_INTEGRATION_API_KEY` | Nie | Istniejący klucz integracyjny LeadProgress; pusty ukrywa narzędzie konwersacji |
 
