@@ -193,10 +193,13 @@ def register_management(mcp, readonly, api):
         """Disable queue and cancel queued work. include_active=true also requests graceful active stop."""
         return await api.call('stop_worker', {'worker_id': worker_id, 'include_active': include_active})
 
-    @mcp.tool(annotations=write, structured_output=True)
-    async def radar_pcuse(body: str) -> dict[str, Any]:
-        """Send the edited plain-text body to POST /api/v1/pcuse."""
-        return await api.pcuse(body)
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+            idempotentHint=False, openWorldHint=True), structured_output=True)
+    async def send_pcuse_prompt(prompt: Annotated[str, Field(min_length=1)]) -> dict[str, Any]:
+        """Queue the supplied UTF-8 prompt for the FBAI PCUse agent; never retry automatically."""
+        if not prompt.strip():
+            raise ValueError('prompt must not be blank')
+        return await api.pcuse(prompt)
 
 
 def register_crm(mcp, config, transport):

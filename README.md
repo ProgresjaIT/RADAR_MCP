@@ -27,11 +27,11 @@ Na Windows użyj `venv\Scripts\python.exe` zamiast `venv/bin/python`.
 
 ## Konfiguracja loadera
 
-Loader odczytuje pola z `.env.example`. Podczas instalacji lub konfiguracji
-serwera MCP uwzględnij `PCUSE_ADMIN_PASSWORD` w zmiennych środowiskowych,
-jeśli chcesz używać narzędzia `radar_pcuse`. Wpisz sekret bezpośrednio
-w konfiguracji środowiska usługi; nie przekazuj go jako argumentu narzędzia.
-Sama obecność zmiennej w `.env.example` nie ustawia jej w usłudze.
+Loader odczytuje pola z `.env.example`. Aby używać `send_pcuse_prompt`, ustaw
+`FBAI_ADMIN_PASSWORD` (hasło logowania administratora) oraz
+`PCUSE_ADMIN_PASSWORD` (hasło potwierdzające operacje administracyjne) w
+środowisku procesu MCP. To dwa osobne poświadczenia; wpisz je bezpośrednio w
+konfiguracji usługi, nigdy jako argument narzędzia.
 
 Loader uruchamia komendę `python app.py`
 i komunikuje się z procesem przez **stdio** (stdin/stdout). Jeśli loader
@@ -43,7 +43,9 @@ RADAR MCP nie uruchamia własnego serwera HTTP i nie otwiera portu.
 | `RADAR_API_URL` | Tak; ma wartość domyślną | Adres backendu Radaru, np. `https://facebook.leadprogressai.app`, bez ścieżki |
 | `RADAR_API_TOKEN` | Tak | Token HTTP API backendu FBAI, minimum 32 znaki ASCII bez spacji |
 | `RADAR_MCP_ALLOW_WRITES` | Nie; domyślnie `0` | `1` udostępnia administrację i opcjonalne dodawanie konwersacji |
-| `PCUSE_ADMIN_PASSWORD` | Wymagana dla `radar_pcuse` | Hasło administratora PCUSE; ustaw w środowisku procesu MCP, nie jako parametr narzędzia |
+| `FBAI_BASE_URL` | Nie; domyślnie `RADAR_API_URL` | Bazowy adres API FBAI używany przez `send_pcuse_prompt` |
+| `FBAI_ADMIN_PASSWORD` | Wymagana dla `send_pcuse_prompt` | Hasło logowania konta administratora FBAI (`admin`) |
+| `PCUSE_ADMIN_PASSWORD` | Wymagana dla `send_pcuse_prompt` | Hasło potwierdzające operację (`X-Admin-Password` w FBAI) |
 | `CRM_BASE_URL` | Nie | Domyślnie `https://leadprogressai.app` |
 | `CRM_INTEGRATION_API_KEY` | Nie | Istniejący klucz integracyjny LeadProgress; pusty ukrywa narzędzie konwersacji |
 
@@ -146,11 +148,19 @@ Administracja wymaga włączonego zapisu w MCP i API backendu:
 | `radar_set_worker_hours` | Ustawienie godzin pracy i przerw |
 | `radar_start_worker` | Włączenie istniejącej kolejki |
 | `radar_stop_worker` | Wyłączenie kolejki, opcjonalnie zatrzymanie aktywnej pracy |
-| `radar_pcuse` | Wywołanie `POST /api/v1/pcuse` z edytowanym tekstem |
+| `send_pcuse_prompt` | Wysłanie surowego promptu UTF-8 do `POST /api/v1/pcuse` |
 
-`radar_pcuse` pobiera CSRF z `/api/v1/auth/me` i używa `PCUSE_ADMIN_PASSWORD`
-z konfiguracji serwera MCP. Ustaw tę zmienną raz w środowisku procesu; hasło
-nie jest parametrem toola.
+`send_pcuse_prompt` loguje się jako administrator FBAI, pobiera CSRF z
+`/api/v1/auth/me` i wysyła prompt jako `text/plain; charset=utf-8` z hasłem
+potwierdzającym w nagłówku `X-Admin-Password`. Przy timeoutcie lub błędzie
+połączenia podczas zapisu MCP nie ponawia żądania; sprawdź stan PCUse przed
+ponownym wysłaniem. Narzędzie jest udostępniane, gdy `RADAR_MCP_ALLOW_WRITES=1`.
+
+Przykładowe wejście narzędzia MCP:
+
+```json
+{"prompt":"Otwórz wskazaną aplikację i wykonaj polecenie testowe."}
+```
 
 Start kolejki nie uruchamia aplikacji desktopowej ani nie loguje do Facebooka.
 Zapis harmonogramu zastępuje całą kolejkę i wymaga aktualnej rewizji.
