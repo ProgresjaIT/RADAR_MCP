@@ -139,6 +139,11 @@ Administracja wymaga włączonego zapisu w MCP i API backendu:
 | `radar_set_worker_hours` | Ustawienie godzin pracy i przerw |
 | `radar_start_worker` | Włączenie istniejącej kolejki |
 | `radar_stop_worker` | Wyłączenie kolejki, opcjonalnie zatrzymanie aktywnej pracy |
+| `radar_pcuse` | Wywołanie `POST /api/v1/pcuse` z edytowanym tekstem |
+
+`radar_pcuse` pobiera CSRF z `/api/v1/auth/me` i używa `PCUSE_ADMIN_PASSWORD`
+z konfiguracji serwera MCP. Ustaw tę zmienną raz w środowisku procesu; hasło
+nie jest parametrem toola.
 
 Start kolejki nie uruchamia aplikacji desktopowej ani nie loguje do Facebooka.
 Zapis harmonogramu zastępuje całą kolejkę i wymaga aktualnej rewizji.

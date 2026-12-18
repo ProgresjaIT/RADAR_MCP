@@ -193,6 +193,11 @@ def register_management(mcp, readonly, api):
         """Disable queue and cancel queued work. include_active=true also requests graceful active stop."""
         return await api.call('stop_worker', {'worker_id': worker_id, 'include_active': include_active})
 
+    @mcp.tool(annotations=write, structured_output=True)
+    async def radar_pcuse(body: str) -> dict[str, Any]:
+        """Send the edited plain-text body to POST /api/v1/pcuse."""
+        return await api.pcuse(body)
+
 
 def register_crm(mcp, config, transport):
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
